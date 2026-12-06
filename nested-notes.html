@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Nested Notes in Plain Text — Every Paragraph Has Its Own Address · phext.io</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="A plain-text format for nested notes where each paragraph has its own address: organize lab notes by project, experiment, and run as scrolls at coordinates in one phext file — no JSON nesting, no config-style editing." />
+<link rel="stylesheet" href="landing.css?rev=7.1.0" />
+<script>
+(function () {
+  var stored = null;
+  try { stored = localStorage.getItem("phext-theme"); } catch (e) {}
+  var mode = stored || "auto";
+  function apply(m) {
+    var dark = m === "dark" || (m === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.querySelectorAll(".themebar button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false");
+    });
+  }
+  window.phextSetTheme = function (m) {
+    try { localStorage.setItem("phext-theme", m); } catch (e) {}
+    apply(m);
+  };
+  document.addEventListener("DOMContentLoaded", function () { apply(mode); });
+  apply(mode);
+})();
+</script>
+<style>
+  table.map { border-collapse: collapse; margin: 1em 0; }
+  table.map th, table.map td { border: 1px solid #888; padding: 0.35em 0.7em; text-align: left; }
+  pre.raw { overflow-x: auto; padding: 1em; border: 1px solid #888; }
+  .brk { opacity: 0.75; font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="site">
+  <div class="themebar">theme
+    <button data-mode="auto" onclick="phextSetTheme('auto')">auto</button><button data-mode="dark" onclick="phextSetTheme('dark')">dark</button><button data-mode="light" onclick="phextSetTheme('light')">light</button>
+  </div>
+  <div class="wordmark">phext<span class="tld">.io</span></div>
+  <div class="stamp">your personal exocortex</div>
+  <nav class="site">
+    <a href="index.html">home</a>
+    <a href="kit.html">the landing kit</a>
+    <a href="https://edit.phext.io">phext editor</a>
+    <a href="sub.html">subspace</a>
+    <a href="research.html">research</a>
+    <a href="about-us.html">about us</a>
+    <a href="links.html">links</a>
+    <a href="https://www.youtube.com/@WilliamBickford">youtube</a>
+    <a href="https://x.com/wbic16">x</a>
+  </nav>
+</header>
+
+<h1>A plain-text format for nested notes where each paragraph has its own address</h1>
+
+<p>
+  If your notes nest — a project contains experiments, an experiment contains
+  runs, a run contains paragraphs — and Markdown nesting has gone awkward
+  while JSON feels like editing config, there is a plainer shape:
+  <strong>phext</strong>. A phext is one plain-text file made of
+  <em>scrolls</em>. A scroll is a page of plain text, and every scroll sits at
+  a <em>coordinate</em> in a nine-dimension ladder. Make each paragraph a
+  scroll, and each paragraph has its own address: its coordinate.
+</p>
+
+<p>
+  Start with <a href="https://edit.phext.io">Phext Edit</a> in your browser.
+  That is the tool this guide uses; everything below is one small lab
+  notebook you can open there, or read with libphext, the reference
+  implementation.
+</p>
+
+<h2>A lab notebook, as one phext file</h2>
+
+<p>
+  Here is the whole scheme. One file holds every project. Each level of the
+  notebook is one step of the coordinate:
+</p>
+
+<table class="map">
+  <tr><th>Notebook level</th><th>Coordinate step</th><th>In this notebook</th></tr>
+  <tr><td>—</td><td>Library.Shelf.Series</td><td>fixed at 1.1.1</td></tr>
+  <tr><td>—</td><td>Collection.Volume</td><td>fixed at 1.1</td></tr>
+  <tr><td>Project</td><td>Book</td><td>Atlas is Book 1, Beacon is Book 2</td></tr>
+  <tr><td>Experiment</td><td>Chapter</td><td>Experiment 2 is Chapter 2</td></tr>
+  <tr><td>Run</td><td>Section</td><td>Run 3 is Section 3</td></tr>
+  <tr><td>Paragraph</td><td>Scroll</td><td>the second paragraph of a run is Scroll 2</td></tr>
+</table>
+
+<p>
+  So the first paragraph of the third run of the second experiment of the
+  first project is at <span class="coord">1.1.1/1.1.1/2.3.1</span> — read the
+  last triplet as experiment.run.paragraph, the Book just before it as the
+  project.
+</p>
+
+<p>
+  This is the raw file, <a href="lab-notebook.phext">lab-notebook.phext</a>
+  (1,009 bytes, six scrolls). In the real bytes, each
+  <span class="brk">⟨break⟩</span> marker below is a single control
+  character — Scroll break 0x17, Section break 0x18, Chapter break 0x19,
+  Book break 0x1A — and the text between breaks is ordinary plain text:
+</p>
+
+<pre class="raw">Project Atlas, Experiment 1, Run 1.
+Goal: check whether the buffer holds pH overnight.
+Setup: two flasks, same inoculum, one sealed and one vented.
+<span class="brk">⟨scroll break — next paragraph: 1.1.1/1.1.1/1.1.2⟩</span>
+Run 1, second paragraph.
+By morning the sealed flask had drifted 0.4 pH. The vented flask
+had not. The seal, not the buffer, is the variable to chase next.
+<span class="brk">⟨section break — next run: 1.1.1/1.1.1/1.2.1⟩</span>
+Project Atlas, Experiment 1, Run 2.
+Repeat of Run 1 with a fresh seal. If the drift repeats, it belongs
+to the seal batch, not to the day.
+<span class="brk">⟨chapter break — next experiment: 1.1.1/1.1.1/2.1.1⟩</span>
+Project Atlas, Experiment 2, Run 1.
+New question: does temperature change the drift? Run at room
+temperature first; the cold-room run is written straight to its
+own coordinate when it happens.
+<span class="brk">⟨section break⟩ ⟨section break — Run 3: 1.1.1/1.1.1/2.3.1⟩</span>
+Project Atlas, Experiment 2, Run 3.
+The cold-room run. It was written directly to Run 3's coordinate —
+Run 2 has not happened yet, and nothing had to be filled in
+before this paragraph could exist.
+<span class="brk">⟨book break — next project: 1.1.1/1.1.2/1.1.1⟩</span>
+Project Beacon, Experiment 1, Run 1.
+A second project lives in the same file, one Book step over. Its
+runs start again at Chapter 1, Section 1, Scroll 1 — under its
+own Book.</pre>
+
+<h2>Write straight to a coordinate</h2>
+
+<p>
+  In Phext Edit you can write a scroll straight to a chosen coordinate —
+  for example, the third run of the second experiment — without filling
+  the coordinates before it. That is how Run 3 above exists while Run 2
+  does not: the address was chosen first, and the paragraph was written
+  there.
+</p>
+
+<h2>Fetch one run, or one paragraph</h2>
+
+<p>
+  <strong>In Phext Edit:</strong> open the file and go to the coordinate.
+  <span class="coord">1.1.1/1.1.1/2.3.1</span> fetches the first paragraph
+  of Experiment 2, Run 3 on its own — one scroll, by itself. The run is
+  the scrolls under <span class="coord">1.1.1/1.1.1/2.3.*</span>; the
+  second paragraph of Run 1 is <span class="coord">1.1.1/1.1.1/1.1.2</span>.
+</p>
+
+<p><strong>With libphext</strong> (Rust), the same fetch is one call:</p>
+
+<pre class="raw">let coord = phext::Coordinate::try_from("1.1.1/1.1.1/2.3.1").unwrap();
+let paragraph = phext::fetch(&amp;notebook, coord);</pre>
+
+<p>
+  <code>fetch</code> returns exactly the text of that one scroll — the
+  cold-room run's first paragraph, and nothing else.
+</p>
+
+<h2>Adding a run later</h2>
+
+<p>
+  Addresses never shift — that is the point. When a new run belongs
+  between existing ones, do not renumber anything to make room. Place
+  the new note at a new coordinate. When Run 2 of Experiment 2 finally
+  happens, it will be written at <span class="coord">1.1.1/1.1.1/2.2.1</span>,
+  and Run 3 will still be at <span class="coord">1.1.1/1.1.1/2.3.1</span>,
+  exactly where every earlier reference to it points.
+</p>
+
+<h2>How this compares</h2>
+
+<table class="map">
+  <tr><th></th><th>Org-mode headings</th><th>TOML tables</th><th>Phext scrolls</th></tr>
+  <tr>
+    <td>How nesting works</td>
+    <td>Heading levels inside one file: a paragraph lives under a heading.</td>
+    <td>Named tables and key/value pairs: a note becomes data under a key.</td>
+    <td>Coordinate steps in one file: a paragraph is a scroll at an address.</td>
+  </tr>
+  <tr>
+    <td>A paragraph's own address</td>
+    <td>The heading above it is the addressable unit; a single paragraph is reached through its heading, not by an address of its own.</td>
+    <td>A value is reached by its table and key; a free paragraph is not the unit TOML is built around.</td>
+    <td>Each paragraph is a scroll, so each paragraph's coordinate is its address.</td>
+  </tr>
+  <tr>
+    <td>How writing feels</td>
+    <td>Plain prose under outline headings — comfortable, and the outline is the structure.</td>
+    <td>Editing structured data — closer to editing config than writing notes.</td>
+    <td>Plain prose, one scroll at a time; the placement is the structure.</td>
+  </tr>
+</table>
+
+<p>
+  None of this replaces the other two. Org-mode is a strong outliner, and
+  TOML is a good config format. Phext is the one of the three where the
+  paragraph itself carries the address.
+</p>
+
+<h2>The honest limits</h2>
+
+<p>
+  Addresses come from placement. A coordinate tells you where a paragraph
+  sits — which project, experiment, and run it belongs to — not what it is
+  about. Lookup by topic needs another method: search the text, or keep
+  your own index, the way you would with any plain-text file. And the
+  ladder only holds the nesting you place in it; a run that belongs to
+  two projects at once still needs a note saying so, in words, in a scroll.
+</p>
+
+<p>
+  Try it: open <a href="https://edit.phext.io">Phext Edit</a>, load
+  <a href="lab-notebook.phext">lab-notebook.phext</a>, and fetch
+  <span class="coord">1.1.1/1.1.1/2.3.1</span>. Then write your next run
+  at its own coordinate, and watch nothing else move.
+</p>
+
+<footer class="site">
+  Copyright 2023-2026 Phext, Inc. License: MIT.
+  <span class="stamp">phext.io · nested notes guide</span>
+</footer>
+
+</main>
+</body>
+</html>
